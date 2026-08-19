@@ -1,18 +1,15 @@
-import '../core/interfaces/filter_strategy.dart';
 import '../models/student.dart';
+import 'base_search_filter_strategy.dart';
 
-class StudentSearchFilterStrategy implements ISearchFilterStrategy<Student> {
+class StudentSearchFilterStrategy extends BaseSearchFilterStrategy<Student> {
   @override
-  List<Student> filter(List<Student> items, String query, String departmentFilter) {
-    final cleanQuery = query.toLowerCase().trim();
-    return items.where((student) {
-      final matchesQuery = cleanQuery.isEmpty ||
-          student.name.toLowerCase().contains(cleanQuery) ||
-          student.email.toLowerCase().contains(cleanQuery) ||
-          student.id.toLowerCase().contains(cleanQuery) ||
-          student.status.toLowerCase().contains(cleanQuery);
-      final matchesDept = departmentFilter == 'All' || student.department == departmentFilter;
-      return matchesQuery && matchesDept;
-    }).toList();
+  String getDepartment(Student item) => item.department;
+
+  @override
+  bool matchesQuery(Student item, String cleanQuery) {
+    return item.name.toLowerCase().contains(cleanQuery) ||
+        item.email.toLowerCase().contains(cleanQuery) ||
+        item.id.toLowerCase().contains(cleanQuery) ||
+        item.status.toLowerCase().contains(cleanQuery);
   }
 }

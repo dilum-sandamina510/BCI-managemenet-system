@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../../models/course.dart';
 import '../../providers/bci_provider.dart';
 import '../../theme/app_theme.dart';
+import '../widgets/dialog_components.dart';
 
 class CourseFormDialog extends StatefulWidget {
   final Course? courseToEdit;
@@ -110,7 +111,6 @@ class _CourseFormDialogState extends State<CourseFormDialog> {
   @override
   Widget build(BuildContext context) {
     final isEditing = widget.courseToEdit != null;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final provider = Provider.of<BciProvider>(context, listen: false);
 
     return Dialog(
@@ -124,30 +124,12 @@ class _CourseFormDialogState extends State<CourseFormDialog> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: AppColors.secondary.withValues(alpha: 0.15),
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(
-                        isEditing ? Icons.edit_note_rounded : Icons.menu_book_rounded,
-                        color: AppColors.secondary,
-                        size: 24,
-                      ),
-                    ),
-                    const SizedBox(width: 16),
-                    Text(
-                      isEditing ? 'Edit Course Record' : 'Create New Course',
-                      style: Theme.of(context).textTheme.titleLarge,
-                    ),
-                  ],
+                // Header (DRY Widget)
+                DialogHeader(
+                  icon: isEditing ? Icons.edit_note_rounded : Icons.menu_book_rounded,
+                  title: isEditing ? 'Edit Course Record' : 'Create New Course',
+                  accentColor: AppColors.secondary,
                 ),
-                const SizedBox(height: 20),
-                const Divider(),
-                const SizedBox(height: 16),
 
                 // Code & Department Row
                 Row(
@@ -169,7 +151,7 @@ class _CourseFormDialogState extends State<CourseFormDialog> {
                     Expanded(
                       flex: 3,
                       child: DropdownButtonFormField<String>(
-                        initialValue: _department,
+                        value: _department,
                         decoration: const InputDecoration(
                           labelText: 'Department',
                         ),
@@ -261,56 +243,21 @@ class _CourseFormDialogState extends State<CourseFormDialog> {
                 ),
                 const SizedBox(height: 16),
 
-                // Color Theme Selection
+                // Color Theme Selection (DRY Widget)
                 const Text('Card Accent Color', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                 const SizedBox(height: 8),
-                Row(
-                  children: _colorOptions.map((hex) {
-                    final color = AppTheme.colorFromHex(hex);
-                    final isSelected = _colorHex == hex;
-                    return GestureDetector(
-                      onTap: () => setState(() => _colorHex = hex),
-                      child: Container(
-                        margin: const EdgeInsets.only(right: 12),
-                        width: 32,
-                        height: 32,
-                        decoration: BoxDecoration(
-                          color: color,
-                          shape: BoxShape.circle,
-                          border: isSelected
-                              ? Border.all(color: isDark ? Colors.white : Colors.black, width: 3)
-                              : null,
-                          boxShadow: isSelected
-                              ? [BoxShadow(color: color.withValues(alpha: 0.5), blurRadius: 6)]
-                              : null,
-                        ),
-                        child: isSelected ? const Icon(Icons.check, size: 16, color: Colors.white) : null,
-                      ),
-                    );
-                  }).toList(),
+                ColorPickerRow(
+                  colorOptions: _colorOptions,
+                  selectedColorHex: _colorHex,
+                  onSelectColor: (hex) => setState(() => _colorHex = hex),
                 ),
                 const SizedBox(height: 24),
 
-                // Action Buttons
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    TextButton(
-                      onPressed: () => Navigator.of(context).pop(),
-                      child: const Text('Cancel'),
-                    ),
-                    const SizedBox(width: 12),
-                    ElevatedButton(
-                      onPressed: _save,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.secondary,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                      ),
-                      child: Text(isEditing ? 'Save Changes' : 'Create Course'),
-                    ),
-                  ],
+                // Action Buttons (DRY Widget)
+                DialogActionButtons(
+                  submitLabel: isEditing ? 'Save Changes' : 'Create Course',
+                  submitColor: AppColors.secondary,
+                  onSubmit: _save,
                 ),
               ],
             ),

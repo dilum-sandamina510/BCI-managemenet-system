@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import '../core/interfaces/notification_channel.dart';
 import '../models/delivery_result.dart';
+import 'base_notification_channel.dart';
 
-class InAppChannel implements NotificationChannel {
+class InAppChannel extends BaseNotificationChannel {
   @override
   String get name => 'In-App Notification';
 
@@ -11,10 +11,6 @@ class InAppChannel implements NotificationChannel {
 
   @override
   DeliveryResult send(String recipient, String message) {
-    return DeliveryResult(
-      success: true,
-      message: 'In-app pop-up notification created for $recipient: "$message"',
-      timestamp: DateTime.now(),
-    );
+    return buildSuccessResult('In-app pop-up notification created for $recipient: "$message"');
   }
 }

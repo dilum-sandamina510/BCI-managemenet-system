@@ -5,6 +5,10 @@ import '../../providers/bci_provider.dart';
 import '../../theme/app_theme.dart';
 import '../dialogs/student_form_dialog.dart';
 import '../dialogs/student_detail_dialog.dart';
+import '../widgets/entity_search_bar.dart';
+import '../widgets/department_filter_bar.dart';
+import '../widgets/entity_view_toggle.dart';
+import '../widgets/entity_empty_state_view.dart';
 
 class StudentListView extends StatefulWidget {
   const StudentListView({super.key});
@@ -28,109 +32,47 @@ class _StudentListViewState extends State<StudentListView> {
         padding: const EdgeInsets.all(20.0),
         child: Column(
           children: [
-            // Controls Bar: Search + Department Chips + View Switch
+            // Controls Bar: Search + View Toggle (DRY Widgets)
             Row(
               children: [
                 Expanded(
-                  child: TextField(
+                  child: EntitySearchBar(
+                    query: provider.searchQuery,
+                    hintText: 'Search by name, email, or student ID...',
                     onChanged: (val) => provider.setSearchQuery(val),
-                    decoration: InputDecoration(
-                      hintText: 'Search by name, email, or student ID...',
-                      prefixIcon: const Icon(Icons.search_rounded),
-                      suffixIcon: provider.searchQuery.isNotEmpty
-                          ? IconButton(
-                              icon: const Icon(Icons.clear_rounded),
-                              onPressed: () => provider.setSearchQuery(''),
-                            )
-                          : null,
-                    ),
+                    onClear: () => provider.setSearchQuery(''),
                   ),
                 ),
                 const SizedBox(width: 12),
-                Container(
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).brightness == Brightness.dark
-                        ? AppColors.darkSurfaceVariant
-                        : AppColors.lightSurfaceVariant,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Row(
-                    children: [
-                      IconButton(
-                        icon: Icon(Icons.grid_view_rounded,
-                            color: _isGridView ? AppColors.primary : Colors.grey),
-                        onPressed: () => setState(() => _isGridView = true),
-                        tooltip: 'Grid View',
-                      ),
-                      IconButton(
-                        icon: Icon(Icons.format_list_bulleted_rounded,
-                            color: !_isGridView ? AppColors.primary : Colors.grey),
-                        onPressed: () => setState(() => _isGridView = false),
-                        tooltip: 'List View',
-                      ),
-                    ],
-                  ),
+                EntityViewToggle(
+                  isGridView: _isGridView,
+                  onChanged: (val) => setState(() => _isGridView = val),
+                  activeColor: AppColors.primary,
                 ),
               ],
             ),
             const SizedBox(height: 12),
 
-            // Department Filter Filter Chips
-            SizedBox(
-              height: 40,
-              child: ListView.builder(
-                scrollDirection: Axis.horizontal,
-                itemCount: departments.length,
-                itemBuilder: (context, index) {
-                  final dept = departments[index];
-                  final isSelected = provider.selectedDepartment == dept;
-
-                  return Padding(
-                    padding: const EdgeInsets.only(right: 8.0),
-                    child: FilterChip(
-                      selected: isSelected,
-                      label: Text(dept),
-                      selectedColor: AppColors.primary.withOpacity(0.25),
-                      checkmarkColor: AppColors.primaryLight,
-                      labelStyle: TextStyle(
-                        fontSize: 12,
-                        fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                        color: isSelected ? AppColors.primaryLight : null,
-                      ),
-                      onSelected: (selected) {
-                        provider.setDepartmentFilter(selected ? dept : 'All');
-                      },
-                    ),
-                  );
-                },
-              ),
+            // Department Filter Chips Bar (DRY Widget)
+            DepartmentFilterBar(
+              departments: departments,
+              selectedDepartment: provider.selectedDepartment,
+              activeColor: AppColors.primary,
+              activeLightColor: AppColors.primaryLight,
+              onSelected: (dept) => provider.setDepartmentFilter(dept),
             ),
             const SizedBox(height: 16),
 
             // Students Content
             Expanded(
               child: students.isEmpty
-                  ? Center(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(Icons.person_search_rounded, size: 64, color: Colors.grey.withOpacity(0.5)),
-                          const SizedBox(height: 16),
-                          Text(
-                            provider.searchQuery.isNotEmpty || provider.selectedDepartment != 'All'
-                                ? 'No student records match your filters.'
-                                : 'No student records found.',
-                            style: const TextStyle(fontSize: 16, color: Colors.grey),
-                          ),
-                          const SizedBox(height: 12),
-                          if (provider.searchQuery.isNotEmpty || provider.selectedDepartment != 'All')
-                            OutlinedButton.icon(
-                              onPressed: () => provider.clearFilters(),
-                              icon: const Icon(Icons.refresh_rounded),
-                              label: const Text('Reset Filters'),
-                            ),
-                        ],
-                      ),
+                  ? EntityEmptyStateView(
+                      icon: Icons.person_search_rounded,
+                      message: provider.searchQuery.isNotEmpty || provider.selectedDepartment != 'All'
+                          ? 'No student records match your filters.'
+                          : 'No student records found.',
+                      showResetButton: provider.searchQuery.isNotEmpty || provider.selectedDepartment != 'All',
+                      onReset: () => provider.clearFilters(),
                     )
                   : _isGridView
                       ? LayoutBuilder(
@@ -268,8 +210,8 @@ class _StudentListViewState extends State<StudentListView> {
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                     decoration: BoxDecoration(
                       color: student.status == 'Active'
-                          ? AppColors.accentEmerald.withOpacity(0.15)
-                          : AppColors.accentAmber.withOpacity(0.15),
+                          ? AppColors.accentEmerald.withValues(alpha: 0.15)
+                          : AppColors.accentAmber.withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(6),
                     ),
                     child: Text(
@@ -322,7 +264,7 @@ class _StudentListViewState extends State<StudentListView> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(
-                color: AppColors.primary.withOpacity(0.15),
+                color: AppColors.primary.withValues(alpha: 0.15),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Text(

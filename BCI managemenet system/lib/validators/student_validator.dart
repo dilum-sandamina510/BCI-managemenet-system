@@ -1,40 +1,25 @@
 import '../core/interfaces/validators.dart';
+import '../core/utils/validation_utils.dart';
 import '../models/student.dart';
 
 class StudentValidator implements IStudentValidator {
   @override
-  String? validateId(String? value) {
-    final trimmed = value?.trim() ?? '';
-    if (trimmed.isEmpty) return 'Student ID is required.';
-    if (trimmed.length < 3) return 'Student ID must be at least 3 characters.';
-    return null;
-  }
+  String? validateId(String? value) => ValidationUtils.validateRequired(value, 'Student ID', 3);
 
   @override
   String? validateName(String? value) {
+    final requiredError = ValidationUtils.validateRequired(value, 'Student name');
+    if (requiredError != null) return requiredError;
     final trimmed = value?.trim() ?? '';
-    if (trimmed.isEmpty) return 'Student name is required.';
     if (trimmed.length < 3) return 'Enter at least 3 characters for student name.';
     return null;
   }
 
   @override
-  String? validateEmail(String? value) {
-    final email = value?.trim() ?? '';
-    if (email.isEmpty) return 'Email address is required.';
-    if (!email.contains('@') || !email.contains('.')) {
-      return 'Enter a valid email address (e.g. user@bci.edu).';
-    }
-    return null;
-  }
+  String? validateEmail(String? value) => ValidationUtils.validateEmail(value);
 
   @override
-  String? validatePhone(String? value) {
-    final phone = value?.trim() ?? '';
-    if (phone.isEmpty) return 'Phone number is required.';
-    if (phone.length < 7) return 'Enter a valid phone number.';
-    return null;
-  }
+  String? validatePhone(String? value) => ValidationUtils.validatePhone(value);
 
   @override
   String? validateDepartment(String? value) {

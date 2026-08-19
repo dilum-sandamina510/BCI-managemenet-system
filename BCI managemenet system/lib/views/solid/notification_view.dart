@@ -7,6 +7,7 @@ import '../../channels/whatsapp_channel.dart';
 import '../../services/notification_service.dart';
 import '../../models/delivery_result.dart';
 import '../../theme/app_theme.dart';
+import '../widgets/solid_demo_header.dart';
 
 class NotificationView extends StatefulWidget {
   const NotificationView({super.key});
@@ -54,60 +55,15 @@ class _NotificationViewState extends State<NotificationView> {
     return ListView(
       padding: const EdgeInsets.all(24),
       children: [
-        // Header Banner
-        Container(
-          padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [AppColors.secondary, AppColors.accent],
-            ),
-            borderRadius: BorderRadius.circular(16),
-            boxShadow: [
-              BoxShadow(
-                color: AppColors.secondary.withValues(alpha: 0.3),
-                blurRadius: 15,
-                offset: const Offset(0, 5),
-              ),
-            ],
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.2),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: const Icon(Icons.mark_email_read_rounded, color: Colors.white, size: 28),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: const [
-                        Text(
-                          'Liskov Substitution Principle (LSP) Demo',
-                          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 18),
-                        ),
-                        Text(
-                          'Student Notification Channel Dispatcher',
-                          style: TextStyle(color: Colors.white70, fontSize: 13),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              const Text(
-                'Core Idea: NotificationService accepts any NotificationChannel subtype (Email, SMS, In-App, WhatsApp) interchangeably. Subtypes follow the same contract without requiring type checks or throwing UnsupportedError.',
-                style: TextStyle(color: Colors.white, fontSize: 12, height: 1.4),
-              ),
-            ],
-          ),
+        // Header Banner (DRY Widget)
+        const SolidDemoHeader(
+          principleTitle: 'Liskov Substitution Principle (LSP) Demo',
+          subtitle: 'Student Notification Channel Dispatcher',
+          coreIdeaText:
+              'Core Idea: NotificationService accepts any NotificationChannel subtype (Email, SMS, In-App, WhatsApp) interchangeably. Subtypes follow the same contract without requiring type checks or throwing UnsupportedError.',
+          icon: Icons.mark_email_read_rounded,
+          gradientColors: [AppColors.secondary, AppColors.accent],
+          shadowColor: AppColors.secondary,
         ),
 
         const SizedBox(height: 24),

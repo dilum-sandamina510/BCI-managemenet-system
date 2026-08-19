@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import '../../models/student.dart';
 import '../../providers/bci_provider.dart';
 import '../../theme/app_theme.dart';
+import '../widgets/dialog_components.dart';
 import 'student_form_dialog.dart';
 
 class StudentDetailDialog extends StatefulWidget {
@@ -21,7 +22,6 @@ class _StudentDetailDialogState extends State<StudentDetailDialog> {
   @override
   Widget build(BuildContext context) {
     final provider = Provider.of<BciProvider>(context);
-    // Refresh student in case it was updated
     final currentStudent = provider.students.firstWhere(
       (s) => s.id == widget.student.id,
       orElse: () => widget.student,
@@ -99,7 +99,6 @@ class _StudentDetailDialogState extends State<StudentDetailDialog> {
                     ],
                   ),
                 ),
-                // Edit Button
                 IconButton(
                   icon: const Icon(Icons.edit_outlined),
                   tooltip: 'Edit Student',
@@ -110,11 +109,20 @@ class _StudentDetailDialogState extends State<StudentDetailDialog> {
                     );
                   },
                 ),
-                // Delete Button
                 IconButton(
                   icon: const Icon(Icons.delete_outline_rounded, color: AppColors.accentRose),
                   tooltip: 'Delete Student',
-                  onPressed: () => _confirmDelete(context, provider, currentStudent),
+                  onPressed: () {
+                    showConfirmDeleteDialog(
+                      context: context,
+                      title: 'Delete Student Record?',
+                      content: 'Are you sure you want to delete "${currentStudent.name}"? All course enrolments for this student will also be removed.',
+                      onConfirm: () {
+                        provider.deleteStudent(currentStudent.id);
+                        Navigator.pop(context); // Close student detail modal
+                      },
+                    );
+                  },
                 ),
               ],
             ),
@@ -255,7 +263,7 @@ class _StudentDetailDialogState extends State<StudentDetailDialog> {
                 children: [
                   Expanded(
                     child: DropdownButtonFormField<String>(
-                      initialValue: _selectedCourseToEnrol,
+                      value: _selectedCourseToEnrol,
                       hint: const Text('Select course to enrol...'),
                       decoration: const InputDecoration(
                         contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -319,31 +327,6 @@ class _StudentDetailDialogState extends State<StudentDetailDialog> {
           ],
         ),
       ],
-    );
-  }
-
-  void _confirmDelete(BuildContext context, BciProvider provider, Student student) {
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Delete Student Record?'),
-        content: Text('Are you sure you want to delete "${student.name}"? All course enrolments for this student will also be removed.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: AppColors.accentRose, foregroundColor: Colors.white),
-            onPressed: () {
-              provider.deleteStudent(student.id);
-              Navigator.pop(ctx); // Close alert
-              Navigator.pop(context); // Close student detail modal
-            },
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
     );
   }
 }

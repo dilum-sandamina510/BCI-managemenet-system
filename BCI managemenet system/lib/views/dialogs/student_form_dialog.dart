@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../../models/student.dart';
 import '../../providers/bci_provider.dart';
 import '../../theme/app_theme.dart';
+import '../widgets/dialog_components.dart';
 
 class StudentFormDialog extends StatefulWidget {
   final Student? studentToEdit;
@@ -106,7 +107,6 @@ class _StudentFormDialogState extends State<StudentFormDialog> {
   @override
   Widget build(BuildContext context) {
     final isEditing = widget.studentToEdit != null;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final provider = Provider.of<BciProvider>(context, listen: false);
 
     return Dialog(
@@ -120,30 +120,12 @@ class _StudentFormDialogState extends State<StudentFormDialog> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: AppColors.primary.withValues(alpha: 0.15),
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(
-                        isEditing ? Icons.edit_rounded : Icons.person_add_rounded,
-                        color: AppColors.primary,
-                        size: 24,
-                      ),
-                    ),
-                    const SizedBox(width: 16),
-                    Text(
-                      isEditing ? 'Edit Student Record' : 'Add New Student',
-                      style: Theme.of(context).textTheme.titleLarge,
-                    ),
-                  ],
+                // Header (DRY Widget)
+                DialogHeader(
+                  icon: isEditing ? Icons.edit_rounded : Icons.person_add_rounded,
+                  title: isEditing ? 'Edit Student Record' : 'Add New Student',
+                  accentColor: AppColors.primary,
                 ),
-                const SizedBox(height: 20),
-                const Divider(),
-                const SizedBox(height: 16),
 
                 // Name
                 TextFormField(
@@ -188,7 +170,7 @@ class _StudentFormDialogState extends State<StudentFormDialog> {
 
                 // Department Dropdown
                 DropdownButtonFormField<String>(
-                  initialValue: _department,
+                  value: _department,
                   decoration: const InputDecoration(
                     labelText: 'Department',
                     prefixIcon: Icon(Icons.school_outlined),
@@ -215,7 +197,7 @@ class _StudentFormDialogState extends State<StudentFormDialog> {
                           const Text('Academic Status', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                           const SizedBox(height: 6),
                           DropdownButtonFormField<String>(
-                            initialValue: _status,
+                            value: _status,
                             decoration: const InputDecoration(
                               contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                             ),
@@ -233,34 +215,13 @@ class _StudentFormDialogState extends State<StudentFormDialog> {
                 ),
                 const SizedBox(height: 16),
 
-                // Avatar Color Selection
+                // Avatar Color Selection (DRY Widget)
                 const Text('Avatar Color Theme', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                 const SizedBox(height: 8),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.start,
-                  children: _colorOptions.map((hex) {
-                    final color = AppTheme.colorFromHex(hex);
-                    final isSelected = _colorHex == hex;
-                    return GestureDetector(
-                      onTap: () => setState(() => _colorHex = hex),
-                      child: Container(
-                        margin: const EdgeInsets.only(right: 12),
-                        width: 32,
-                        height: 32,
-                        decoration: BoxDecoration(
-                          color: color,
-                          shape: BoxShape.circle,
-                          border: isSelected
-                              ? Border.all(color: isDark ? Colors.white : Colors.black, width: 3)
-                              : null,
-                          boxShadow: isSelected
-                              ? [BoxShadow(color: color.withValues(alpha: 0.5), blurRadius: 6)]
-                              : null,
-                        ),
-                        child: isSelected ? const Icon(Icons.check, size: 16, color: Colors.white) : null,
-                      ),
-                    );
-                  }).toList(),
+                ColorPickerRow(
+                  colorOptions: _colorOptions,
+                  selectedColorHex: _colorHex,
+                  onSelectColor: (hex) => setState(() => _colorHex = hex),
                 ),
                 const SizedBox(height: 16),
 
@@ -275,26 +236,11 @@ class _StudentFormDialogState extends State<StudentFormDialog> {
                 ),
                 const SizedBox(height: 24),
 
-                // Action Buttons
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    TextButton(
-                      onPressed: () => Navigator.of(context).pop(),
-                      child: const Text('Cancel'),
-                    ),
-                    const SizedBox(width: 12),
-                    ElevatedButton(
-                      onPressed: _save,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.primary,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                      ),
-                      child: Text(isEditing ? 'Save Changes' : 'Create Student'),
-                    ),
-                  ],
+                // Action Buttons (DRY Widget)
+                DialogActionButtons(
+                  submitLabel: isEditing ? 'Save Changes' : 'Create Student',
+                  submitColor: AppColors.primary,
+                  onSubmit: _save,
                 ),
               ],
             ),

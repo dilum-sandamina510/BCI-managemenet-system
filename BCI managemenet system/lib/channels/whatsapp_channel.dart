@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import '../core/interfaces/notification_channel.dart';
 import '../models/delivery_result.dart';
+import 'base_notification_channel.dart';
 
-class WhatsAppChannel implements NotificationChannel {
+class WhatsAppChannel extends BaseNotificationChannel {
   @override
   String get name => 'WhatsApp';
 
@@ -11,10 +11,6 @@ class WhatsAppChannel implements NotificationChannel {
 
   @override
   DeliveryResult send(String recipient, String message) {
-    return DeliveryResult(
-      success: true,
-      message: 'WhatsApp business message delivered to $recipient: "$message"',
-      timestamp: DateTime.now(),
-    );
+    return buildSuccessResult('WhatsApp business message delivered to $recipient: "$message"');
   }
 }

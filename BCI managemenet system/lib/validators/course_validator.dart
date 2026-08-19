@@ -1,47 +1,22 @@
 import '../core/interfaces/validators.dart';
+import '../core/utils/validation_utils.dart';
 import '../models/course.dart';
 
 class CourseValidator implements ICourseValidator {
   @override
-  String? validateCode(String? value) {
-    final code = value?.trim() ?? '';
-    if (code.isEmpty) return 'Course code is required.';
-    if (code.length < 3) return 'Course code must be at least 3 characters.';
-    return null;
-  }
+  String? validateCode(String? value) => ValidationUtils.validateRequired(value, 'Course code', 3);
 
   @override
-  String? validateTitle(String? value) {
-    final title = value?.trim() ?? '';
-    if (title.isEmpty) return 'Course title is required.';
-    if (title.length < 3) return 'Course title must be at least 3 characters.';
-    return null;
-  }
+  String? validateTitle(String? value) => ValidationUtils.validateRequired(value, 'Course title', 3);
 
   @override
-  String? validateInstructor(String? value) {
-    final instructor = value?.trim() ?? '';
-    if (instructor.isEmpty) return 'Instructor name is required.';
-    return null;
-  }
+  String? validateInstructor(String? value) => ValidationUtils.validateRequired(value, 'Instructor name');
 
   @override
-  String? validateCredits(String? value) {
-    final credits = int.tryParse(value?.trim() ?? '');
-    if (credits == null || credits <= 0 || credits > 10) {
-      return 'Credits must be a number between 1 and 10.';
-    }
-    return null;
-  }
+  String? validateCredits(String? value) => ValidationUtils.validateNumericRange(value, 'Credits', 1, 10);
 
   @override
-  String? validateCapacity(String? value) {
-    final capacity = int.tryParse(value?.trim() ?? '');
-    if (capacity == null || capacity <= 0 || capacity > 500) {
-      return 'Capacity must be a number between 1 and 500.';
-    }
-    return null;
-  }
+  String? validateCapacity(String? value) => ValidationUtils.validateNumericRange(value, 'Capacity', 1, 500);
 
   @override
   String? validateCourse(Course course) {

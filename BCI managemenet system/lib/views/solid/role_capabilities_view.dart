@@ -5,6 +5,7 @@ import '../../roles/lecturer_role.dart';
 import '../../roles/administrator_role.dart';
 import '../../roles/parent_role.dart';
 import '../../theme/app_theme.dart';
+import '../widgets/solid_demo_header.dart';
 
 class RoleOptionItem {
   final String name;
@@ -65,60 +66,15 @@ class _RoleCapabilitiesViewState extends State<RoleCapabilitiesView> {
     return ListView(
       padding: const EdgeInsets.all(24),
       children: [
-        // Header Banner
-        Container(
-          padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [AppColors.warning, AppColors.danger],
-            ),
-            borderRadius: BorderRadius.circular(16),
-            boxShadow: [
-              BoxShadow(
-                color: AppColors.warning.withValues(alpha: 0.3),
-                blurRadius: 15,
-                offset: const Offset(0, 5),
-              ),
-            ],
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.2),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: const Icon(Icons.admin_panel_settings_rounded, color: Colors.white, size: 28),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: const [
-                        Text(
-                          'Interface Segregation Principle (ISP) Demo',
-                          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 18),
-                        ),
-                        Text(
-                          'Role-Based Capability Demonstrator',
-                          style: TextStyle(color: Colors.white70, fontSize: 13),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              const Text(
-                'Core Idea: Roles implement only the small, focused interfaces they actually need (e.g. StudentRecordViewer, AttendanceMarker, AttendanceExporter). The UI uses Dart runtime type checking (`is`) to render buttons ONLY for authorized capabilities.',
-                style: TextStyle(color: Colors.white, fontSize: 12, height: 1.4),
-              ),
-            ],
-          ),
+        // Header Banner (DRY Widget)
+        const SolidDemoHeader(
+          principleTitle: 'Interface Segregation Principle (ISP) Demo',
+          subtitle: 'Role-Based Capability Demonstrator',
+          coreIdeaText:
+              'Core Idea: Roles implement only the small, focused interfaces they actually need (e.g. StudentRecordViewer, AttendanceMarker, AttendanceExporter). The UI uses Dart runtime type checking (`is`) to render buttons ONLY for authorized capabilities.',
+          icon: Icons.admin_panel_settings_rounded,
+          gradientColors: [AppColors.warning, AppColors.danger],
+          shadowColor: AppColors.warning,
         ),
 
         const SizedBox(height: 24),

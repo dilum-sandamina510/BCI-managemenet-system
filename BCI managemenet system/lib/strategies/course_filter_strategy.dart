@@ -1,18 +1,15 @@
-import '../core/interfaces/filter_strategy.dart';
 import '../models/course.dart';
+import 'base_search_filter_strategy.dart';
 
-class CourseSearchFilterStrategy implements ISearchFilterStrategy<Course> {
+class CourseSearchFilterStrategy extends BaseSearchFilterStrategy<Course> {
   @override
-  List<Course> filter(List<Course> items, String query, String departmentFilter) {
-    final cleanQuery = query.toLowerCase().trim();
-    return items.where((course) {
-      final matchesQuery = cleanQuery.isEmpty ||
-          course.title.toLowerCase().contains(cleanQuery) ||
-          course.code.toLowerCase().contains(cleanQuery) ||
-          course.instructor.toLowerCase().contains(cleanQuery) ||
-          course.schedule.toLowerCase().contains(cleanQuery);
-      final matchesDept = departmentFilter == 'All' || course.department == departmentFilter;
-      return matchesQuery && matchesDept;
-    }).toList();
+  String getDepartment(Course item) => item.department;
+
+  @override
+  bool matchesQuery(Course item, String cleanQuery) {
+    return item.title.toLowerCase().contains(cleanQuery) ||
+        item.code.toLowerCase().contains(cleanQuery) ||
+        item.instructor.toLowerCase().contains(cleanQuery) ||
+        item.schedule.toLowerCase().contains(cleanQuery);
   }
 }

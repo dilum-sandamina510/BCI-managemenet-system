@@ -5,6 +5,10 @@ import '../../providers/bci_provider.dart';
 import '../../theme/app_theme.dart';
 import '../dialogs/course_form_dialog.dart';
 import '../dialogs/course_detail_dialog.dart';
+import '../widgets/entity_search_bar.dart';
+import '../widgets/department_filter_bar.dart';
+import '../widgets/entity_view_toggle.dart';
+import '../widgets/entity_empty_state_view.dart';
 
 class CourseListView extends StatefulWidget {
   const CourseListView({super.key});
@@ -28,109 +32,47 @@ class _CourseListViewState extends State<CourseListView> {
         padding: const EdgeInsets.all(20.0),
         child: Column(
           children: [
-            // Search & View Toggle
+            // Controls Bar: Search & View Toggle (DRY Widgets)
             Row(
               children: [
                 Expanded(
-                  child: TextField(
+                  child: EntitySearchBar(
+                    query: provider.searchQuery,
+                    hintText: 'Search by course code, title, or instructor...',
                     onChanged: (val) => provider.setSearchQuery(val),
-                    decoration: InputDecoration(
-                      hintText: 'Search by course code, title, or instructor...',
-                      prefixIcon: const Icon(Icons.search_rounded),
-                      suffixIcon: provider.searchQuery.isNotEmpty
-                          ? IconButton(
-                              icon: const Icon(Icons.clear_rounded),
-                              onPressed: () => provider.setSearchQuery(''),
-                            )
-                          : null,
-                    ),
+                    onClear: () => provider.setSearchQuery(''),
                   ),
                 ),
                 const SizedBox(width: 12),
-                Container(
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).brightness == Brightness.dark
-                        ? AppColors.darkSurfaceVariant
-                        : AppColors.lightSurfaceVariant,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Row(
-                    children: [
-                      IconButton(
-                        icon: Icon(Icons.grid_view_rounded,
-                            color: _isGridView ? AppColors.secondary : Colors.grey),
-                        onPressed: () => setState(() => _isGridView = true),
-                        tooltip: 'Grid View',
-                      ),
-                      IconButton(
-                        icon: Icon(Icons.format_list_bulleted_rounded,
-                            color: !_isGridView ? AppColors.secondary : Colors.grey),
-                        onPressed: () => setState(() => _isGridView = false),
-                        tooltip: 'List View',
-                      ),
-                    ],
-                  ),
+                EntityViewToggle(
+                  isGridView: _isGridView,
+                  onChanged: (val) => setState(() => _isGridView = val),
+                  activeColor: AppColors.secondary,
                 ),
               ],
             ),
             const SizedBox(height: 12),
 
-            // Department Filter Chips
-            SizedBox(
-              height: 40,
-              child: ListView.builder(
-                scrollDirection: Axis.horizontal,
-                itemCount: departments.length,
-                itemBuilder: (context, index) {
-                  final dept = departments[index];
-                  final isSelected = provider.selectedDepartment == dept;
-
-                  return Padding(
-                    padding: const EdgeInsets.only(right: 8.0),
-                    child: FilterChip(
-                      selected: isSelected,
-                      label: Text(dept),
-                      selectedColor: AppColors.secondary.withOpacity(0.25),
-                      checkmarkColor: AppColors.secondary,
-                      labelStyle: TextStyle(
-                        fontSize: 12,
-                        fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                        color: isSelected ? AppColors.secondary : null,
-                      ),
-                      onSelected: (selected) {
-                        provider.setDepartmentFilter(selected ? dept : 'All');
-                      },
-                    ),
-                  );
-                },
-              ),
+            // Department Filter Chips Bar (DRY Widget)
+            DepartmentFilterBar(
+              departments: departments,
+              selectedDepartment: provider.selectedDepartment,
+              activeColor: AppColors.secondary,
+              activeLightColor: AppColors.secondary,
+              onSelected: (dept) => provider.setDepartmentFilter(dept),
             ),
             const SizedBox(height: 16),
 
             // Course Content Grid / List
             Expanded(
               child: courses.isEmpty
-                  ? Center(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(Icons.menu_book_rounded, size: 64, color: Colors.grey.withOpacity(0.5)),
-                          const SizedBox(height: 16),
-                          Text(
-                            provider.searchQuery.isNotEmpty || provider.selectedDepartment != 'All'
-                                ? 'No courses match your active search filters.'
-                                : 'No courses found.',
-                            style: const TextStyle(fontSize: 16, color: Colors.grey),
-                          ),
-                          const SizedBox(height: 12),
-                          if (provider.searchQuery.isNotEmpty || provider.selectedDepartment != 'All')
-                            OutlinedButton.icon(
-                              onPressed: () => provider.clearFilters(),
-                              icon: const Icon(Icons.refresh_rounded),
-                              label: const Text('Reset Filters'),
-                            ),
-                        ],
-                      ),
+                  ? EntityEmptyStateView(
+                      icon: Icons.menu_book_rounded,
+                      message: provider.searchQuery.isNotEmpty || provider.selectedDepartment != 'All'
+                          ? 'No courses match your active search filters.'
+                          : 'No courses found.',
+                      showResetButton: provider.searchQuery.isNotEmpty || provider.selectedDepartment != 'All',
+                      onReset: () => provider.clearFilters(),
                     )
                   : _isGridView
                       ? LayoutBuilder(
@@ -211,7 +153,7 @@ class _CourseListViewState extends State<CourseListView> {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                     decoration: BoxDecoration(
-                      color: courseColor.withOpacity(0.18),
+                      color: courseColor.withValues(alpha: 0.18),
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
@@ -275,7 +217,7 @@ class _CourseListViewState extends State<CourseListView> {
                     child: LinearProgressIndicator(
                       value: ratio,
                       minHeight: 6,
-                      backgroundColor: courseColor.withOpacity(0.15),
+                      backgroundColor: courseColor.withValues(alpha: 0.15),
                       valueColor: AlwaysStoppedAnimation<Color>(
                         ratio >= 1.0 ? AppColors.accentRose : courseColor,
                       ),
@@ -306,7 +248,7 @@ class _CourseListViewState extends State<CourseListView> {
         leading: Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
           decoration: BoxDecoration(
-            color: courseColor.withOpacity(0.18),
+            color: courseColor.withValues(alpha: 0.18),
             borderRadius: BorderRadius.circular(8),
           ),
           child: Text(
@@ -322,7 +264,7 @@ class _CourseListViewState extends State<CourseListView> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(
-                color: courseColor.withOpacity(0.15),
+                color: courseColor.withValues(alpha: 0.15),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Text(

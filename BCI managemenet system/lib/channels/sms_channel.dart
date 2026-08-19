@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import '../core/interfaces/notification_channel.dart';
 import '../models/delivery_result.dart';
+import 'base_notification_channel.dart';
 
-class SmsChannel implements NotificationChannel {
+class SmsChannel extends BaseNotificationChannel {
   @override
   String get name => 'SMS';
 
@@ -11,10 +11,6 @@ class SmsChannel implements NotificationChannel {
 
   @override
   DeliveryResult send(String recipient, String message) {
-    return DeliveryResult(
-      success: true,
-      message: 'SMS simulation dispatched to $recipient: "$message"',
-      timestamp: DateTime.now(),
-    );
+    return buildSuccessResult('SMS simulation dispatched to $recipient: "$message"');
   }
 }

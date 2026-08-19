@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import '../core/interfaces/notification_channel.dart';
 import '../models/delivery_result.dart';
+import 'base_notification_channel.dart';
 
-class EmailChannel implements NotificationChannel {
+class EmailChannel extends BaseNotificationChannel {
   @override
   String get name => 'Email';
 
@@ -11,10 +11,6 @@ class EmailChannel implements NotificationChannel {
 
   @override
   DeliveryResult send(String recipient, String message) {
-    return DeliveryResult(
-      success: true,
-      message: 'Email simulation sent successfully to $recipient: "$message"',
-      timestamp: DateTime.now(),
-    );
+    return buildSuccessResult('Email simulation sent successfully to $recipient: "$message"');
   }
 }

@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../../models/course.dart';
 import '../../providers/bci_provider.dart';
 import '../../theme/app_theme.dart';
+import '../widgets/dialog_components.dart';
 import 'course_form_dialog.dart';
 
 class CourseDetailDialog extends StatefulWidget {
@@ -18,8 +19,6 @@ class _CourseDetailDialogState extends State<CourseDetailDialog> {
   @override
   Widget build(BuildContext context) {
     final provider = Provider.of<BciProvider>(context);
-
-    // Refresh course in case updated
     final currentCourse = provider.courses.firstWhere(
       (c) => c.id == widget.course.id,
       orElse: () => widget.course,
@@ -70,7 +69,6 @@ class _CourseDetailDialogState extends State<CourseDetailDialog> {
                     ],
                   ),
                 ),
-                // Edit Button
                 IconButton(
                   icon: const Icon(Icons.edit_outlined),
                   tooltip: 'Edit Course',
@@ -81,11 +79,20 @@ class _CourseDetailDialogState extends State<CourseDetailDialog> {
                     );
                   },
                 ),
-                // Delete Button
                 IconButton(
                   icon: const Icon(Icons.delete_outline_rounded, color: AppColors.accentRose),
                   tooltip: 'Delete Course',
-                  onPressed: () => _confirmDelete(context, provider, currentCourse),
+                  onPressed: () {
+                    showConfirmDeleteDialog(
+                      context: context,
+                      title: 'Delete Course Record?',
+                      content: 'Are you sure you want to delete course "${currentCourse.code}: ${currentCourse.title}"? Enrolled students will be un-enrolled.',
+                      onConfirm: () {
+                        provider.deleteCourse(currentCourse.id);
+                        Navigator.pop(context); // Close course detail modal
+                      },
+                    );
+                  },
                 ),
               ],
             ),
@@ -179,7 +186,7 @@ class _CourseDetailDialogState extends State<CourseDetailDialog> {
                   tooltip: 'Go to Enrolment Hub',
                   onPressed: () {
                     Navigator.pop(context);
-                    provider.setTab(3); // Navigate to enrolment tab
+                    provider.setTab(3);
                   },
                 ),
               ],
@@ -250,31 +257,6 @@ class _CourseDetailDialogState extends State<CourseDetailDialog> {
             ),
           ],
         ),
-      ),
-    );
-  }
-
-  void _confirmDelete(BuildContext context, BciProvider provider, Course course) {
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Delete Course Record?'),
-        content: Text('Are you sure you want to delete course "${course.code}: ${course.title}"? Enrolled students will be un-enrolled.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: AppColors.accentRose, foregroundColor: Colors.white),
-            onPressed: () {
-              provider.deleteCourse(course.id);
-              Navigator.pop(ctx); // Close alert
-              Navigator.pop(context); // Close course detail modal
-            },
-            child: const Text('Delete'),
-          ),
-        ],
       ),
     );
   }
