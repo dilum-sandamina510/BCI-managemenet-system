@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
+import '../../core/service_locator.dart';
+import '../../controllers/fee_calculator_controller.dart';
 import '../../core/interfaces/discount_policy.dart';
 import '../../policies/no_discount.dart';
 import '../../policies/merit_discount.dart';
 import '../../policies/staff_child_discount.dart';
 import '../../policies/early_payment_discount.dart';
 import '../../policies/sibling_discount.dart';
-import '../../services/fee_calculator_service.dart';
 import '../../models/fee_result.dart';
 import '../../theme/app_theme.dart';
 import '../widgets/solid_demo_header.dart';
@@ -19,7 +20,7 @@ class FeeCalculatorView extends StatefulWidget {
 
 class _FeeCalculatorViewState extends State<FeeCalculatorView> {
   final _feeController = TextEditingController(text: '120000');
-  final _calculator = FeeCalculatorService();
+  late final FeeCalculatorController _calculatorController;
 
   final List<DiscountPolicy> _policies = [
     NoDiscount(),
@@ -33,6 +34,13 @@ class _FeeCalculatorViewState extends State<FeeCalculatorView> {
   FeeResult? _result;
   String? _error;
 
+  @override
+  void initState() {
+    super.initState();
+    _calculatorController = ServiceLocator.instance.feeCalculatorController;
+    _calculate();
+  }
+
   void _calculate() {
     final fee = double.tryParse(_feeController.text.trim());
     if (fee == null || fee <= 0) {
@@ -43,16 +51,15 @@ class _FeeCalculatorViewState extends State<FeeCalculatorView> {
       return;
     }
 
+    final calculatedResult = _calculatorController.calculateFee(
+      baseFee: fee,
+      policy: _selectedPolicy,
+    );
+
     setState(() {
       _error = null;
-      _result = _calculator.calculate(fee: fee, policy: _selectedPolicy);
+      _result = calculatedResult;
     });
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    _calculate();
   }
 
   @override

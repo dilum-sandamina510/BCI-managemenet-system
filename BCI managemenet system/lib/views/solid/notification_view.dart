@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
+import '../../core/service_locator.dart';
+import '../../controllers/notification_controller.dart';
 import '../../core/interfaces/notification_channel.dart';
 import '../../channels/email_channel.dart';
 import '../../channels/sms_channel.dart';
 import '../../channels/in_app_channel.dart';
 import '../../channels/whatsapp_channel.dart';
-import '../../services/notification_service.dart';
 import '../../models/delivery_result.dart';
 import '../../theme/app_theme.dart';
 import '../widgets/solid_demo_header.dart';
@@ -21,7 +22,7 @@ class _NotificationViewState extends State<NotificationView> {
   final _messageController = TextEditingController(
     text: 'Your BCI Management System assignment practical session begins at 10:00 AM.',
   );
-  final _service = NotificationService();
+  late final NotificationController _notificationController;
 
   final List<NotificationChannel> _channels = [
     EmailChannel(),
@@ -33,13 +34,21 @@ class _NotificationViewState extends State<NotificationView> {
   late NotificationChannel _selectedChannel = _channels.first;
   DeliveryResult? _result;
 
+  @override
+  void initState() {
+    super.initState();
+    _notificationController = ServiceLocator.instance.notificationController;
+  }
+
   void _send() {
+    final result = _notificationController.sendNotification(
+      channel: _selectedChannel,
+      recipient: _recipientController.text,
+      message: _messageController.text,
+    );
+
     setState(() {
-      _result = _service.notify(
-        _selectedChannel,
-        _recipientController.text,
-        _messageController.text,
-      );
+      _result = result;
     });
   }
 

@@ -6,10 +6,17 @@ import '../models/student.dart';
 import '../models/course.dart';
 import '../models/enrolment.dart';
 import '../services/enrolment_service.dart';
+import '../services/fee_calculator_service.dart';
+import '../services/notification_service.dart';
+import '../controllers/student_controller.dart';
+import '../controllers/course_controller.dart';
+import '../controllers/enrolment_controller.dart';
+import '../controllers/fee_calculator_controller.dart';
+import '../controllers/notification_controller.dart';
 
-/// Presentation state management controller that complies strictly with SOLID principles:
-/// - SRP: Handles only UI state notifications, active tab index, query state, theme state.
-/// - DIP: Receives repository, validator, service, and strategy abstractions via constructor injection.
+/// Presentation state management controller that complies strictly with MVC & SOLID principles:
+/// - MVC: Coordinates views with StudentController, CourseController, EnrolmentController, FeeCalculatorController, NotificationController.
+/// - DIP: Receives repository, validator, service, controller, and strategy abstractions via constructor injection.
 class BciProvider extends ChangeNotifier {
   final IStudentRepository studentRepository;
   final ICourseRepository courseRepository;
@@ -20,6 +27,13 @@ class BciProvider extends ChangeNotifier {
   final ISearchFilterStrategy<Course> courseFilterStrategy;
   final EnrolmentService enrolmentService;
 
+  // MVC Controllers
+  final StudentController studentController;
+  final CourseController courseController;
+  final EnrolmentController enrolmentController;
+  final FeeCalculatorController feeCalculatorController;
+  final NotificationController notificationController;
+
   BciProvider({
     required this.studentRepository,
     required this.courseRepository,
@@ -29,7 +43,38 @@ class BciProvider extends ChangeNotifier {
     required this.studentFilterStrategy,
     required this.courseFilterStrategy,
     required this.enrolmentService,
-  });
+    StudentController? studentController,
+    CourseController? courseController,
+    EnrolmentController? enrolmentController,
+    FeeCalculatorController? feeCalculatorController,
+    NotificationController? notificationController,
+  })  : studentController = studentController ??
+            StudentController(
+              studentRepository: studentRepository,
+              enrolmentRepository: enrolmentRepository,
+              studentValidator: studentValidator,
+              studentFilterStrategy: studentFilterStrategy,
+            ),
+        courseController = courseController ??
+            CourseController(
+              courseRepository: courseRepository,
+              enrolmentRepository: enrolmentRepository,
+              courseValidator: courseValidator,
+              courseFilterStrategy: courseFilterStrategy,
+            ),
+        enrolmentController = enrolmentController ??
+            EnrolmentController(
+              enrolmentRepository: enrolmentRepository,
+              enrolmentService: enrolmentService,
+            ),
+        feeCalculatorController = feeCalculatorController ??
+            FeeCalculatorController(
+              feeCalculatorService: FeeCalculatorService(),
+            ),
+        notificationController = notificationController ??
+            NotificationController(
+              notificationService: NotificationService(),
+            );
 
   List<Student> _students = [];
   List<Course> _courses = [];
@@ -52,36 +97,33 @@ class BciProvider extends ChangeNotifier {
   String get searchQuery => _searchQuery;
   String get selectedDepartment => _selectedDepartment;
 
-  // List of all distinct departments
+  // List of all distinct departments delegated to StudentController
   List<String> get availableDepartments {
-    final deptSet = <String>{'All'};
-    for (var s in _students) {
-      deptSet.add(s.department);
-    }
+    final depts = studentController.getAvailableDepartments(_students);
     for (var c in _courses) {
-      deptSet.add(c.department);
+      if (!depts.contains(c.department)) depts.add(c.department);
     }
-    return deptSet.toList();
+    return depts;
   }
 
-  // Filtered Students using Strategy Pattern (OCP)
+  // Filtered Students delegated to StudentController
   List<Student> get filteredStudents {
-    return studentFilterStrategy.filter(_students, _searchQuery, _selectedDepartment);
+    return studentController.filterStudents(_students, _searchQuery, _selectedDepartment);
   }
 
-  // Filtered Courses using Strategy Pattern (OCP)
+  // Filtered Courses delegated to CourseController
   List<Course> get filteredCourses {
-    return courseFilterStrategy.filter(_courses, _searchQuery, _selectedDepartment);
+    return courseController.filterCourses(_courses, _searchQuery, _selectedDepartment);
   }
 
-  // Initialize and load data
+  // Initialize and load data using MVC Controllers
   Future<void> initData() async {
     _isLoading = true;
     notifyListeners();
 
-    _students = await studentRepository.getAllStudents();
-    _courses = await courseRepository.getAllCourses();
-    _enrolments = await enrolmentRepository.getAllEnrolments();
+    _students = await studentController.loadStudents();
+    _courses = await courseController.loadCourses();
+    _enrolments = await enrolmentController.loadEnrolments();
 
     _isLoading = false;
     notifyListeners();
@@ -114,109 +156,85 @@ class BciProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  // ==================== STUDENT CRUD ====================
+  // ==================== STUDENT CRUD (MVC Delegated) ====================
   Future<void> addStudent(Student student) async {
-    final error = studentValidator.validateStudent(student);
-    if (error != null) {
-      throw ArgumentError(error);
-    }
-    await studentRepository.addStudent(student);
-    _students = await studentRepository.getAllStudents();
+    await studentController.addStudent(student);
+    _students = await studentController.loadStudents();
     notifyListeners();
   }
 
   Future<void> updateStudent(Student updatedStudent) async {
-    final error = studentValidator.validateStudent(updatedStudent);
-    if (error != null) {
-      throw ArgumentError(error);
-    }
-    await studentRepository.updateStudent(updatedStudent);
-    _students = await studentRepository.getAllStudents();
+    await studentController.updateStudent(updatedStudent);
+    _students = await studentController.loadStudents();
     notifyListeners();
   }
 
   Future<void> deleteStudent(String studentId) async {
-    await studentRepository.deleteStudent(studentId);
-    await enrolmentRepository.deleteEnrolmentsByStudentId(studentId);
-    _students = await studentRepository.getAllStudents();
-    _enrolments = await enrolmentRepository.getAllEnrolments();
+    await studentController.deleteStudent(studentId);
+    _students = await studentController.loadStudents();
+    _enrolments = await enrolmentController.loadEnrolments();
     notifyListeners();
   }
 
-  // ==================== COURSE CRUD ====================
+  // ==================== COURSE CRUD (MVC Delegated) ====================
   Future<void> addCourse(Course course) async {
-    final error = courseValidator.validateCourse(course);
-    if (error != null) {
-      throw ArgumentError(error);
-    }
-    await courseRepository.addCourse(course);
-    _courses = await courseRepository.getAllCourses();
+    await courseController.addCourse(course);
+    _courses = await courseController.loadCourses();
     notifyListeners();
   }
 
   Future<void> updateCourse(Course updatedCourse) async {
-    final error = courseValidator.validateCourse(updatedCourse);
-    if (error != null) {
-      throw ArgumentError(error);
-    }
-    await courseRepository.updateCourse(updatedCourse);
-    _courses = await courseRepository.getAllCourses();
+    await courseController.updateCourse(updatedCourse);
+    _courses = await courseController.loadCourses();
     notifyListeners();
   }
 
   Future<void> deleteCourse(String courseId) async {
-    await courseRepository.deleteCourse(courseId);
-    await enrolmentRepository.deleteEnrolmentsByCourseId(courseId);
-    _courses = await courseRepository.getAllCourses();
-    _enrolments = await enrolmentRepository.getAllEnrolments();
+    await courseController.deleteCourse(courseId);
+    _courses = await courseController.loadCourses();
+    _enrolments = await enrolmentController.loadEnrolments();
     notifyListeners();
   }
 
-  // ==================== ENROLMENT DELEGATION ====================
+  // ==================== ENROLMENT DELEGATION (MVC Delegated) ====================
   bool isStudentEnrolled(String studentId, String courseId) {
-    return _enrolments.any(
-      (e) => e.studentId == studentId && e.courseId == courseId && e.status == 'Active',
-    );
+    return enrolmentController.isStudentEnrolled(_enrolments, studentId, courseId);
   }
 
   List<Course> getCoursesForStudent(String studentId) {
-    final activeEnrolments = _enrolments.where((e) => e.studentId == studentId && e.status == 'Active');
-    final courseIds = activeEnrolments.map((e) => e.courseId).toSet();
-    return _courses.where((c) => courseIds.contains(c.id)).toList();
+    return enrolmentController.getCoursesForStudent(_enrolments, _courses, studentId);
   }
 
   List<Student> getStudentsForCourse(String courseId) {
-    final activeEnrolments = _enrolments.where((e) => e.courseId == courseId && e.status == 'Active');
-    final studentIds = activeEnrolments.map((e) => e.studentId).toSet();
-    return _students.where((s) => studentIds.contains(s.id)).toList();
+    return enrolmentController.getStudentsForCourse(_enrolments, _students, courseId);
   }
 
   int getEnrolmentCountForCourse(String courseId) {
-    return _enrolments.where((e) => e.courseId == courseId && e.status == 'Active').length;
+    return enrolmentController.getEnrolmentCountForCourse(_enrolments, courseId);
   }
 
   int getEnrolmentCountForStudent(String studentId) {
-    return _enrolments.where((e) => e.studentId == studentId && e.status == 'Active').length;
+    return enrolmentController.getEnrolmentCountForStudent(_enrolments, studentId);
   }
 
   Future<bool> enrolStudent({required String studentId, required String courseId}) async {
-    final success = await enrolmentService.enrolStudent(studentId: studentId, courseId: courseId);
+    final success = await enrolmentController.enrolStudent(studentId: studentId, courseId: courseId);
     if (success) {
-      _enrolments = await enrolmentRepository.getAllEnrolments();
+      _enrolments = await enrolmentController.loadEnrolments();
       notifyListeners();
     }
     return success;
   }
 
   Future<void> unenrollStudent({required String studentId, required String courseId}) async {
-    await enrolmentService.unenrollStudent(studentId: studentId, courseId: courseId);
-    _enrolments = await enrolmentRepository.getAllEnrolments();
+    await enrolmentController.unenrollStudent(studentId: studentId, courseId: courseId);
+    _enrolments = await enrolmentController.loadEnrolments();
     notifyListeners();
   }
 
   Future<void> toggleEnrolment({required String studentId, required String courseId}) async {
-    await enrolmentService.toggleEnrolment(studentId: studentId, courseId: courseId);
-    _enrolments = await enrolmentRepository.getAllEnrolments();
+    await enrolmentController.toggleEnrolment(studentId: studentId, courseId: courseId);
+    _enrolments = await enrolmentController.loadEnrolments();
     notifyListeners();
   }
 

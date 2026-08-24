@@ -15,6 +15,11 @@ import '../validators/student_validator.dart';
 import '../validators/course_validator.dart';
 import '../strategies/student_filter_strategy.dart';
 import '../strategies/course_filter_strategy.dart';
+import '../controllers/student_controller.dart';
+import '../controllers/course_controller.dart';
+import '../controllers/enrolment_controller.dart';
+import '../controllers/fee_calculator_controller.dart';
+import '../controllers/notification_controller.dart';
 
 class ServiceLocator {
   static final ServiceLocator instance = ServiceLocator._internal();
@@ -36,6 +41,13 @@ class ServiceLocator {
   late final EnrolmentService enrolmentService;
   late final NotificationService notificationService;
   late final FeeCalculatorService feeCalculatorService;
+
+  // MVC Controllers
+  late final StudentController studentController;
+  late final CourseController courseController;
+  late final EnrolmentController enrolmentController;
+  late final FeeCalculatorController feeCalculatorController;
+  late final NotificationController notificationController;
 
   void initialize() {
     storage = SharedPrefsStorage();
@@ -70,5 +82,33 @@ class ServiceLocator {
 
     notificationService = NotificationService();
     feeCalculatorService = FeeCalculatorService();
+
+    // Initialize MVC Controllers
+    studentController = StudentController(
+      studentRepository: studentRepository,
+      enrolmentRepository: enrolmentRepository,
+      studentValidator: studentValidator,
+      studentFilterStrategy: studentFilterStrategy,
+    );
+
+    courseController = CourseController(
+      courseRepository: courseRepository,
+      enrolmentRepository: enrolmentRepository,
+      courseValidator: courseValidator,
+      courseFilterStrategy: courseFilterStrategy,
+    );
+
+    enrolmentController = EnrolmentController(
+      enrolmentRepository: enrolmentRepository,
+      enrolmentService: enrolmentService,
+    );
+
+    feeCalculatorController = FeeCalculatorController(
+      feeCalculatorService: feeCalculatorService,
+    );
+
+    notificationController = NotificationController(
+      notificationService: notificationService,
+    );
   }
 }
